@@ -1,0 +1,74 @@
+# Draft config initialized from Appendix Table 2; Open-World without feasibility calibration.
+model:
+  model_name: PCM
+  ft_text_encoder: False
+  context_length: 8
+  clip_config:
+    clip_model: "ViT-L-14"
+    # Text prompt
+    text_prompt_mode: "soft"
+    attr_dropout: 0.3
+    context_length: 8
+    prompt_template: ["a photo of x x", "a photo of x", "a photo of x"]
+    ctx_init: ["a photo of ", "a photo of ", "a photo of "]
+    # Visual PEFT
+    visual_finetune: True
+    peft_tuner: "AdapterFormer"
+    adapter_dim: 128
+    adapter_dropout: 0.1
+    # BAD + PCM architecture
+    dropout: 0.25
+    pcm_dropout: 0.25
+    mlp_ratio: 2.0
+    num_visual_layers: 2
+    num_text_layers: 2
+    num_q_former_layers: 2
+    use_ot_strategy: True
+    proto_use_ot: True
+    second_decision: True
+  # Loss weights
+  maxsup_smooth: False
+  comp_loss_weight: 1.0
+  ot_loss_weight: 0.1
+  ortho_loss_weight: 10.0
+  align_loss_weight: 1000.0
+  # Inference weights
+  pair_inference_weight: 0.5
+  comp_inference_weight: 0.2
+  prim_inference_weight: 1.0
+
+train:
+  seed: 0
+  n_px: 224
+  dataset: clothing16k
+  dataset_path: data/clothing16k
+  optimizer: AdamW
+  scheduler: StepLR
+  step_size: 3000
+  gamma: 0.5
+  lr: 0.0001
+  peft_lr: 0.0001
+  weight_decay: 0.00001
+  train_batch_size: 64
+  gradient_accumulation_steps: 1
+  precision: "bf16"
+  train_trigger: "step"
+  max_steps: 20000
+  eval_steps: 200
+  use_amp: True
+  use_ema_update: False
+  use_wandb: False
+  finetune: True
+  FT_Layer: ["proto"]
+  save_path: results/clothing16k/open_world/PCM
+  load_model: results/clothing16k/open_world/BAD/best_model.pt
+
+test:
+  eval_batch_size: 256
+  open_world: True
+  topk: 1
+  text_encoder_batch_size: 1024
+  # Clothing16K does not require feasibility calibration in Open-World.
+  threshold_trials: 50
+  bias: 0
+  text_first: True
